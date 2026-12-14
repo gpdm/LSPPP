@@ -1,0 +1,222 @@
+--- a/cmdline.asm
++++ b/cmdline.asm
+@@ -153,7 +153,7 @@
+                 db      9,"from the environment, then from the command line"
+ 		db	"$"
+ pflags	db	0		; parser flags
+-filestring      label   
++filestring      label byte
+ envstr          db      256 DUP (0)
+ filename        db      260 DUP (0)
+ switchval	db	0
+--- a/log.asm
++++ b/log.asm
+@@ -218,7 +218,10 @@
+ 	mov  di,offset cgroup:obuf+1	; get output buf
+ formbyte2:
+ 	push ax				; save char
+-	shr  al,4			; get high nib
++	shr  al,1			; get high nib
++	shr  al,1			; get high nib
++	shr  al,1			; get high nib
++	shr  al,1			; get high nib
+ 	call outnib			; out it
+         pop ax				; get low nib
+ outnib:
+--- a/md5.asm
++++ b/md5.asm
+@@ -439,7 +439,10 @@
+ dumphex PROC
+ 	mov	di,offset cgroup:hexbuf
+ 	push	ax
+-	shr	al,4
++	shr	al,1
++	shr	al,1
++	shr	al,1
++	shr	al,1
+ 	call	dumpnib
+ 	pop	ax
+ dumpnib:
+--- a/ppp.asm
++++ b/ppp.asm
+@@ -49,7 +49,7 @@
+ 	public pppdown,xmittop,xmitbot,xmitbuf,FetchPacketByte
+ 	public DecodePacketInit, ClearAllBufs, RemoveRecvBuffer
+ 	public buffers, rcvptrs
+-	extrn ProcessPPPPacket : PROC, IsXmitDone : PROC, vjerror : PROC
++	extrn IsXmitDone : PROC, vjerror : PROC
+ 	extrn SendFirstByte :PROC, LCPDown : PROC
+ 	extrn stat_packrcvd:PROC, stat_packxmit:PROC
+ 	extrn stat_bytercvd:PROC, stat_bytexmit:PROC
+@@ -259,7 +259,9 @@
+ 	and	cl,7
+ 	shl	dl,cl
+ 	mov	bl,al		; bx = pointer to byte
+-	shr	bl,3
++	shr	bl,1
++	shr	bl,1
++	shr	bl,1
+ 	sub	bh,bh
+ 	test	[bx+di],dl	; test the value
+ 	pop	dx
+--- a/tsr.asm
++++ b/tsr.asm
+@@ -55,7 +55,7 @@
+ 	extrn logrecv : PROC , FreeBuffer : PROC, lcp_handler : PROC
+ 	extrn loginit : PROC, logrundown : PROC
+ 	extrn DecodePacketByte : PROC, FetchPacketByte : PROC, PPPDown : PROC
+-	extrn LCPISR : PROC, packetint : PROC, pdmsg : byte, p_class
++	extrn packetint : PROC, pdmsg : byte, p_class : byte
+ 	extrn	dial_xmit_isr : PROC,dial_rcv_isr : PROC, dial_flags : byte
+ 	extrn	dial_timeout : word,dial_number : byte,dial_retries : word
+ 	extrn	dialer : PROC, dial_init : PROC, formbyte2 : PROC
+@@ -1025,7 +1025,10 @@
+         sub     bx,ax
+         mov     ax,sp
+         add     ax,0fh
+-        shr     ax,4
++        shr     ax,1
++        shr     ax,1
++        shr     ax,1
++        shr     ax,1
+         add     bx,ax
+ else
+         mov     bx,1000h
+--- a/vjcomp.asm
++++ b/vjcomp.asm
+@@ -424,7 +424,8 @@
+         jz      ucg3
+ 	xchg	al,ah
+         push    cx
+-        shl     cx,2
++        shl     cx,1
++        shl     cx,1
+ 	cmp	ax,cx
+         pop     cx
+         jnz     ucg3
+@@ -985,7 +986,10 @@
+ 	ret
+ dumphex:
+ 	push	ax
+-	shr	al,4
++	shr	al,1
++	shr	al,1
++	shr	al,1
++	shr	al,1
+ 	call	dumpnib
+ 	pop	ax
+ dumpnib:
+--- a/lcp.asm
++++ b/lcp.asm
+@@ -56,7 +56,7 @@
+ 	extrn packetflags : word, confbuf : byte
+ 	extrn IPCP_struc : statemachine
+         extrn gettime :PROC, stdpacket : PROC
+-	extrn	confbuf : byte, StartXmit : PROC
++	extrn	StartXmit : PROC
+ TSR segment word public 'CODE'
+ defconf		db	LCPC_PROTCOMP,2,LCPC_ADRCOMP,2
+ magicnum	db	LCPC_MAGIC,6,0,0,0,0
+@@ -433,7 +433,7 @@
+ 	add	cx,2
+ 	pop	si
+ 	mov	ax,LCP_PROTOCOL
+-	jmp	startxmit
++	jmp	StartXmit
+ 
+ LCP_HANDLER ENDP
+ LCP_INIT PROC
+--- a/pkt.asm
++++ b/pkt.asm
+@@ -110,7 +110,7 @@
+ _AX	dw	?
+ _ES	dw	?
+ _DS	dw	?
+-	ends
++stackedwords ends
+ ;
+ ; same, byte versions
+ ;
+@@ -125,15 +125,15 @@
+ _BH	db	?
+ _AL	db	?
+ _AH	db	?
+-	ends
++stackedbytes ends
+ 	extrn drivername : byte, unhookvects : PROC, termisr : PROC, freemem : PROC
+-	extrn authenticated : byte, lcpstate : byte, ClearAllBufs : PROC
++	extrn authenticated : byte, ClearAllBufs : PROC
+ 	extrn interfaceup : proc, connect : proc
+ 	extrn vjcompress : proc, StartXmit : PROC, clflags : word
+ 	extrn isxmitdone : PROC, sendfirstbyte : PROC
+ 	extrn packetflags : word, arp_handler : PROC, bootp_handler : PROC
+ 	extrn arp_ouraddress : PROC, arp_copyaddress : PROC
+-	extrn startxmit : PROC, commport : word
++	extrn commport : word
+ 	extrn ipcp_struc : statemachine, lcp_struc : statemachine
+         extrn logrundown : PROC, hangup : PROC
+ ifndef NOVJ
+@@ -225,38 +225,38 @@
+ ; functions to keep track of statistics
+ ;
+ stat_packrcvd	PROC
+-	add	[st_rcv_pack],1
+-	adc	[st_rcv_pack+2],0
++	add	word ptr [st_rcv_pack],1
++	adc	word ptr [st_rcv_pack+2],0
+ 	ret
+ stat_packrcvd	ENDP
+ stat_packxmit	PROC
+-	add	[st_xmit_pack],1
+-	adc	[st_xmit_pack+2],0
++	add	word ptr [st_xmit_pack],1
++	adc	word ptr [st_xmit_pack+2],0
+ 	ret
+ stat_packxmit	ENDP
+ stat_bytercvd	PROC
+-	add	[st_rcv_byte],1
+-	adc	[st_rcv_byte+2],0
++	add	word ptr [st_rcv_byte],1
++	adc	word ptr [st_rcv_byte+2],0
+ 	ret
+ stat_bytercvd	ENDP
+ stat_bytexmit	PROC
+-	add	[st_xmit_byte],1
+-	adc	[st_xmit_byte+2],0
++	add	word ptr [st_xmit_byte],1
++	adc	word ptr [st_xmit_byte+2],0
+ 	ret
+ stat_bytexmit	ENDP
+ stat_errrcvd	PROC
+-	add	[st_rcv_err],1
+-	adc	[st_rcv_err+2],0
++	add	word ptr [st_rcv_err],1
++	adc	word ptr [st_rcv_err+2],0
+ 	ret
+ stat_errrcvd	ENDP
+ stat_errxmit	PROC
+-	add	[st_xmit_err],1
+-	adc	[st_xmit_err+2],0
++	add	word ptr [st_xmit_err],1
++	adc	word ptr [st_xmit_err+2],0
+ 	ret
+ stat_errxmit	ENDP
+ stat_packlost	PROC
+-	add	[st_lostpack],1
+-	adc	[st_lostpack+2],0
++	add	word ptr [st_lostpack],1
++	adc	word ptr [st_lostpack+2],0
+ 	ret
+ stat_packlost	ENDP
+ ;
+--- a/connect.asm
++++ b/connect.asm
+@@ -34,7 +34,7 @@
+ 	extrn dialer : PROC, authenticated : byte
+ 	extrn sm_timed : PROC, pap_retry : PROC
+ 	extrn LCP_struc : byte, IPCP_struc : byte, nocts : byte
+-	extrn curtime : word, starttime : PROC, elapsedtime : PROC
++	extrn starttime : PROC, elapsedtime : PROC
+ 	extrn numservers : byte, baseservers : byte
+         extrn ctrlbrk : byte, clflags : word 
+         extrn authcount : byte, commport : word
