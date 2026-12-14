@@ -3,7 +3,8 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SRC="$ROOT/src"
-OUT="$ROOT/build"
+BUILD="$ROOT/build"
+DIST="$ROOT/build/WATCOM"
 PATCH="$ROOT/patches/openwatcom.patch"
 
 # Open Watcom must already be installed and configured in PATH.
@@ -24,8 +25,8 @@ fi
 modules=(tsr arp bootp cmdline connect dialer ipcp lcp log md5
          papchap pkt portfol ppp statem vjcomp)
 
-mkdir -p "$OUT"
-WORK=$(mktemp -d "$OUT/work.XXXXXXXX")
+mkdir -p "$DIST"
+WORK=$(mktemp -d "$DIST/work.XXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 # Stage lowercase filenames to match the DOS include directives on Linux.
@@ -65,7 +66,7 @@ wlink @lsppp.lnk
 # Publish only after both tools have completed successfully.
 test -s LSPPP.EXE
 test -s LSPPP.MAP
-cp LSPPP.EXE LSPPP.MAP "$OUT/"
-cp $SRC/README.TXT "$OUT/"
-cp $SRC/COPYING "$OUT/"
-printf 'Build complete: %s/LSPPP.EXE\n' "$OUT"
+cp LSPPP.EXE LSPPP.MAP "$DIST/"
+cp $SRC/README.TXT "$DIST/"
+cp $SRC/COPYING "$DIST/"
+printf 'Build complete: %s/LSPPP.EXE\n' "$DIST"

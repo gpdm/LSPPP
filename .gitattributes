@@ -1,0 +1,2 @@
+# Preserve DOS line endings for all source files
+src/** text eol=crlf

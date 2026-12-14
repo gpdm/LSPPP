@@ -1,27 +1,44 @@
-FILES = \
-tsr.obj     \
-arp.obj \
-bootp.obj \
-cmdline.obj \
-connect.obj \
-dialer.obj \
-ipcp.obj \
-LCP.obj \
-log.obj \
-md5.obj \
-PAPCHAP.obj \
-PKT.obj \
-portfol.obj \
-PPP.obj \
-statem.obj \
-vjcomp.obj \
+BUILD = ..\BUILD
+DIST = $(BUILD)\TASM
 
-.asm.obj:
-	Tasm /zi /DEXE -m99 $*
-all: $(FILES)
-	TLINK /s /v @&&|
+FILES = \
+$(DIST)\tsr.obj \
+$(DIST)\arp.obj \
+$(DIST)\bootp.obj \
+$(DIST)\cmdline.obj \
+$(DIST)\connect.obj \
+$(DIST)\dialer.obj \
+$(DIST)\ipcp.obj \
+$(DIST)\LCP.obj \
+$(DIST)\log.obj \
+$(DIST)\md5.obj \
+$(DIST)\PAPCHAP.obj \
+$(DIST)\PKT.obj \
+$(DIST)\portfol.obj \
+$(DIST)\PPP.obj \
+$(DIST)\statem.obj \
+$(DIST)\vjcomp.obj
+
+{.}.asm{$(DIST)}.obj:
+	TASM /DEXE -m99 $<,$@
+
+all: dirs $(FILES)
+	TLINK /s @&&|
 $(FILES)
-LSPPP
-LSPPP
+$(DIST)\LSPPP.EXE
+$(DIST)\LSPPP.MAP
 
 |
+	COPY README.TXT $(DIST)\README.TXT
+	COPY COPYING $(DIST)\COPYING
+
+dirs:
+	@if not exist $(BUILD) mkdir $(BUILD)
+	@if not exist $(DIST)\NUL mkdir $(DIST)
+
+clean:
+	@if exist $(DIST)\*.OBJ del $(DIST)\*.OBJ
+	@if exist $(DIST)\LSPPP.EXE del $(DIST)\LSPPP.EXE
+	@if exist $(DIST)\LSPPP.MAP del $(DIST)\LSPPP.MAP
+	@if exist $(DIST)\README.TXT del $(DIST)\README.TXT
+	@if exist $(DIST)\COPYING del $(DIST)\COPYING
