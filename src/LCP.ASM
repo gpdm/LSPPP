@@ -48,6 +48,9 @@ CGROUP group TSR,CONFIG
 	assume cs:cgroup,ds:cgroup
 	public LCP_handler, LCP_init, lcpdown, LCP_struc, peermru
         public defcontmap, SendEchoReq, receivemru
+		; 2026/12/14: Bugfix for https://github.com/gpdm/LSPPP/issues/1
+		; use our own LCP Magic Number (RFC 1661, 6.4)
+        public magicnum ; export magic number for Echo Reply
 	extrn	tlu : PROC, tld : PROC
 	extrn xltabxmit : byte, xltabrcv : PROC, listedprothandler : PROC
 	extrn authenticated : byte, iphandle : proc

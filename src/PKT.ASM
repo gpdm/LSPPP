@@ -43,7 +43,7 @@ ETHERNET_TYPE = 0h	; oh well, they had better specify a zero!!!!
 ;
 ; version info
 ;
-VERSION = 100h		; our driver
+VERSION = 101h		; our driver
 SPECVERSION = 110h	; packet driver spec
 ;
 ; extensions to packet driver interface

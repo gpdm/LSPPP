@@ -39,6 +39,7 @@ CGROUP group TSR ,CONFIG
 	public callnewstate ; for testing only
 	extrn startxmit : PROC, LCP_struc : statemachine
 	extrn receiveddispatch : byte
+	extrn magicnum : byte
 TSR  segment word public 'CODE'
 termack		db	LCP_TERMACK,0	; TERM ACK command
 		dw	400h
@@ -295,6 +296,12 @@ SendEchoResponse PROC
         sub     cx,2
         add     si,2
 	rep	movsb
+	; 2026/12/14: Bugfix for https://github.com/gpdm/LSPPP/issues/1
+	; use our own LCP Magic Number (RFC 1661, 6.4)
+	mov	ax,word ptr [magicnum+2]
+	mov	word ptr [confbuf+4],ax
+	mov	ax,word ptr [magicnum+4]
+	mov	word ptr [confbuf+6],ax
 	jmp	xtpacket
 SendEchoResponse ENDP
 ;

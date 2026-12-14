@@ -76,7 +76,7 @@ endif
 start:
 	jmp	go	
 banner:
-        db      "LADSoft PPP Packet Driver Ver 1.0 Copyright (c) LADSoft",13,10,"$"
+        db      "LADSoft PPP Packet Driver Ver 1.0.1 Copyright (c) LADSoft",13,10,"$"
 drivername:
 	db	"LADSoftPPP$",0
 	even
