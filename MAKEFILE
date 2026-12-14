@@ -1,0 +1,27 @@
+FILES = \
+tsr.obj     \
+arp.obj \
+bootp.obj \
+cmdline.obj \
+connect.obj \
+dialer.obj \
+ipcp.obj \
+LCP.obj \
+log.obj \
+md5.obj \
+PAPCHAP.obj \
+PKT.obj \
+portfol.obj \
+PPP.obj \
+statem.obj \
+vjcomp.obj \
+
+.asm.obj:
+	Tasm /zi /DEXE -m99 $*
+all: $(FILES)
+	TLINK /s /v @&&|
+$(FILES)
+LSPPP
+LSPPP
+
+|

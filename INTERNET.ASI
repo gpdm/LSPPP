@@ -1,0 +1,122 @@
+;    LSPPP - DOS PPP Packet Driver
+;    Copyright (C) 1997-2003  David Lindauer
+;
+;    This program is free software; you can redistribute it and/or modify
+;    it under the terms of the GNU General Public License as published by
+;    the Free Software Foundation; either version 2 of the License, or
+;    (at your option) any later version.
+;
+;    This program is distributed in the hope that it will be useful,
+;    but WITHOUT ANY WARRANTY; without even the implied warranty of
+;    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;    GNU General Public License for more details.
+;
+;    You should have received a copy of the GNU General Public License
+;    along with this program; if not, write to the Free Software
+;    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+;
+;    (for GNU General public license see file COPYING)
+;
+;    you may contact the author at:  mailto::camille@bluegrass.net
+; 
+;    or by snail mail at:
+;
+;    David Lindauer
+;    850 Washburn Ave.  Apt #99
+;    Louisville, KY 40222
+;
+;
+; MAC layer type
+;
+HNT = 01h		; type = ETHERNET
+;
+; MAC layer protocols for playing at being class 1...
+;
+ELT_IP = 8
+ELT_ARP = 608h
+;
+; IP protocol field
+;
+IPP_ICMP = 1
+IPP_IP = 4
+IPP_TCP = 6
+IPP_UDP = 17
+IPP_IPO = 94
+;
+; TCP header
+;
+TCPLEN = 20
+TCP_MAXOPT = 40
+
+TH_FIN EQU 1
+TH_SYN EQU 2
+TH_RST EQU 4
+TH_PSH EQU 8
+TH_ACK EQU 16
+TH_URG EQU 32
+TH_CONGEST EQU 64
+tcp struc
+tcp_source	dw	?
+tcp_dest	dw	?
+tcp_seq		dd	?
+tcp_ack		dd	?
+tcp_offs	db	?
+tcp_flags	db	?
+tcp_wnd		dw	?
+tcp_chksum	dw	?
+tcp_urp		dw	?
+tcp_options	db	TCP_MAXOPT DUP (?)
+tcp ends
+;
+; IP definitions
+;
+IPVERSION = 4
+IPLEN = 20
+IP_MAXOPT = 40
+
+IH_CONGEST = 32
+IH_DF = 64
+IH_MF = 128
+
+ip struc
+ip_version	db	?
+ip_tos		db	?
+ip_length	dw	?
+ip_id		dw	?
+ip_offset	dw	?
+ip_ttl		db	?
+ip_prot		db	?
+ip_chksum	dw	?
+ip_source	dd	?
+ip_dest		dd	?
+;ip_options	db	IP_MAXOPT dup (?)
+ip ends
+;
+; UDP definitions
+;
+udp struc
+udp_source	dw	?
+udp_dest	dw	?
+udp_length	dw	?
+udp_checksum	dw	?
+udp ends
+;
+; bootp definitions
+;
+bootp struc
+bp_op	db	?
+bp_htype db	?
+bp_hlen db	?
+bp_hops db	?
+bp_xid	dd	?
+bp_secs	dw	?
+	dw	?
+bp_ciaddr dd	?
+bp_yiaddr dd	?
+bp_siaddr dd	?
+bp_giaddr dd	?
+bp_chaddr db	16 DUP (?)
+bp_sname db	64 DUP (?)
+bp_file	db	128 DUP (?)
+bp_vend	db	64 DUP (?)
+bootp ends

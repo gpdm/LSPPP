@@ -1,0 +1,237 @@
+;    LSPPP - DOS PPP Packet Driver
+;    Copyright (C) 1997-2003  David Lindauer
+;
+;    This program is free software; you can redistribute it and/or modify
+;    it under the terms of the GNU General Public License as published by
+;    the Free Software Foundation; either version 2 of the License, or
+;    (at your option) any later version.
+;
+;    This program is distributed in the hope that it will be useful,
+;    but WITHOUT ANY WARRANTY; without even the implied warranty of
+;    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;    GNU General Public License for more details.
+;
+;    You should have received a copy of the GNU General Public License
+;    along with this program; if not, write to the Free Software
+;    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+;
+;    (for GNU General public license see file COPYING)
+;
+;    you may contact the author at:  mailto::camille@bluegrass.net
+; 
+;    or by snail mail at:
+;
+;    David Lindauer
+;    850 Washburn Ave.  Apt #99
+;    Louisville, KY 40222
+;
+;exlog = 1
+;
+DEFAULT_TIME = 3 ; seconds
+DEFAULT_COUNT = 10
+;
+; NOVJ = 1
+;NOCHAP = 1
+;
+; system typing flags
+;
+TWOPICS = 040h
+;
+; DOS PSP stuff
+;
+ENVIRON = 2ch
+COMLINE = 81h;
+; command line options flags
+;
+U_OPTION = 1
+DN_OPTION = 2
+CN_OPTION = 4
+E_OPTION = 8
+B_OPTION = 16
+DM_OPTION = 32
+DF_OPTION = 64
+DL_OPTION = 128
+DE_OPTION = 256
+L_OPTION = 512
+X_OPTION = 1024
+NOMODEM_OPTION = 2048
+;
+STRINGLEN = 40
+;
+; HARDCODE the PPP MRU
+;
+MRU = 1500
+;
+; PPP PROTOCOLS we use
+;
+LCP_PROTOCOL = 0c021h
+PAP_PROTOCOL = 0c023h
+CHAP_PROTOCOL = 0c223h
+CHAP_MD5 = 5
+PAP_PROTOCOL2 = 0e300h	; compressed form
+IPCP_PROTOCOL = 08021h
+IP_PROTOCOL = 21h
+IP_VJ_COMPRESSED_PROTOCOL = 2dh
+IP_VJ_UNCOMPRESSED_PROTOCOL = 2fh
+;
+; ring buffer info
+;
+BU_INUSE = 1
+BU_XMIT = 2
+MAXBUF = 4
+
+BUFFER struc
+	buprot	dw	?
+	bulen	dw	?
+	buflags	db	?
+	bubuf	db	MRU + 14 DUP (?) ; has to be room for the ether header
+BUFFER ends
+;
+; PPP packet state flags
+;
+PF_NOCOMPRESS = 1    
+PF_XMITSEPERATOR = 2
+PF_XMITADRCOMPRESS = 4
+PF_XMITPROTOCOMPRESS = 8
+PF_RCVADRCOMPRESS = 16
+PF_RCVPROTOCOMPRESS = 32
+PF_XMITCONTROL = 64
+PF_PKTASYNC = 128
+PF_SYNCXMITREADY = 256
+PF_CONTROLCHAR = 512
+
+;
+; PAP authorization flags
+;
+AU_AUTH = 1
+AU_BADPASS = 2
+AU_INITTED = 4
+AU_UNKNOWN = 8
+AU_CHAP	= 16
+AU_CHAPREQ = 32
+;
+; dialer flags
+;
+DIALING = 1
+DIAL_RECEIVED = 2
+DIAL_XOFF = 4
+SHOULD_DIAL = 128
+;
+; VJ compression slots
+;
+MAXSLOT = 16
+; state machine structure
+;
+statemachine struc
+sm_flags	db	?
+sm_state	db	?
+sm_index	db	?
+sm_rindex	db	?
+sm_msg		db	?
+sm_defcount	db	?
+sm_count	db	?
+sm_deftime	dw	?
+sm_time		dw	?
+sm_protocol	dw	?
+sm_reneg	dw	?
+sm_reqdata	dw	?
+sm_acceptconf	dw	?
+sm_confacked	dw	?
+sm_verifyconf	dw	?
+sm_noreject	dw	?
+sm_layerdown	dw	?
+sm_layerup	dw	?
+statemachine ends
+;
+; state machine states
+;
+ST_INITIAL = 0
+ST_STARTING = 1
+ST_CLOSED = 2
+ST_STOPPED = 3
+ST_CLOSING = 4
+ST_STOPPING = 5
+ST_REQ_SENT = 6
+ST_ACK_RCVD = 7
+ST_ACK_SENT = 8
+ST_OPENED = 9
+ST_NONE = 10
+;
+; state machine messages
+;
+SM_UP = 0
+SM_DOWN = 1
+SM_OPEN = 2
+SM_CLOSE = 3
+SM_TOPLUS = 4
+SM_TOMINUS = 5
+SM_RCRPLUS = 6
+SM_RCRMINUS = 7
+SM_RCA = 8
+SM_RCN = 9
+SM_RTR = 10
+SM_RTA = 11
+SM_RUC = 12
+SM_RXJPLUS = 13
+SM_RXJMINUS = 14
+SM_RXR = 15
+SM_SER = 16
+SM_NONE = 64
+;
+; vj compression number of states saved
+;
+MAX_VJ_STATES = 16   ;/* must be >2 and <255 */
+;
+LCPC_MRU = 1
+LCPC_CONTMAP = 2
+LCPC_AUTH = 3
+LCPC_MAGIC = 5
+LCPC_PROTCOMP = 7
+LCPC_ADRCOMP = 8
+;
+LCP_CONFREQ = 1
+LCP_CONFACK = 2
+LCP_CONFNAK = 3
+LCP_CONFREJ = 4
+LCP_TERMREQ = 5
+LCP_TERMACK = 6
+LCP_CODEREJ = 7
+LCP_PROTREJ = 8
+LCP_ECHOREQ = 9
+LCP_ECHOREP = 10
+LCP_DISCARD = 11
+
+RECEIVE_HANDLING = 1 ; not accessed directly
+TRANSMIT_HANDLING = 2
+IN_FSM = 4
+
+slcompress struc
+cstate_ptr_tstate  dw  ? ;  /* transmit connection states (DOSPPP is small model) */
+cstate_ptr_rstate  dw  ?;  /* receive connection states */
+
+tslot_limit        db  ?;        /* highest transmit slot id (0-l) */
+rslot_limit        db  ?;        /* highest receive slot id (0-l) */
+
+xmit_oldest        db  ?;        /* oldest xmit in ring */
+xmit_current       db  ?;       /* most recent xmit id */
+recv_current       db  ?;       /* most recent rcvd id */
+slflags            db  ?;
+
+sls_o_nontcp       dd  ?;       /* outbound non-TCP packets */
+sls_o_tcp          dd  ?;          /* outbound TCP packets */
+sls_o_uncompressed dd  ?; /* outbound uncompressed packets */
+sls_o_compressed   dd  ?;   /* outbound compressed packets */
+sls_o_searches     dd  ?;     /* searches for connection state */
+sls_o_misses       dd  ?;       /* times couldn't find conn. state */
+
+sls_i_uncompressed dd  ?; /* inbound uncompressed packets */
+sls_i_compressed   dd  ?;   /* inbound compressed packets */
+sls_i_error        dd  ?;        /* inbound error packets */
+sls_i_tossed       dd  ?;       /* inbound packets tossed because of error */
+;
+; runt not supported
+;
+sls_i_runt         dd  ?;         /* inbound packets too short */
+sls_i_badcheck     dd  ?;     /* inbound IP-packets with chksum error */
+
+slcompress  ends
