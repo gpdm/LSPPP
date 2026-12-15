@@ -43,8 +43,8 @@ ETHERNET_TYPE = 0h	; oh well, they had better specify a zero!!!!
 ;
 ; version info
 ;
-VERSION = 101h		; our driver
-SPECVERSION = 110h	; packet driver spec
+LSPPP_VERSION = 101h	; our driver
+SPECVERSION = 110h		; packet driver spec
 ;
 ; extensions to packet driver interface
 ;
@@ -694,7 +694,7 @@ asyncbuf ENDP
 ; return driver info
 ;
 epb_driver_info	PROC
-	mov	[bp]._BX,VERSION
+	mov	[bp]._BX,LSPPP_VERSION
 	mov	ah,[p_class]
 	sub	al,al
 	mov	[bp]._CX,ax
