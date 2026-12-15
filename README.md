@@ -4,7 +4,7 @@ LSPPP is a small PPP packet driver for DOS, originally written by David Lindauer
 
 ## Why this repository exists
 
-While testing LSPPP 1.0 with [TPC VModem](https://github.com/gpdm/TPC-VModem) and [TPC mwbrowser](https://github.com/gpdm/TPC-mwbrowser), I ran into a number of compatibility and stability issues.
+While testing LSPPP 1.0 with [TPC-VModem](https://github.com/gpdm/TPC-VModem) and [TPC-mwbrowser](https://github.com/gpdm/TPC-mwbrowser), I ran into a number of compatibility and stability issues.
 
 One of them turned out to be related to LCP Echo Replies. LSPPP appears to copy the Magic Number from the incoming Echo Request instead of returning its own negotiated Magic Number, causing pppd to reject the reply and eventually terminate the connection.
 Furtherly, LCP Echo Requests were not answered while an application was transmitting its own payload through LSPPP. Both of which would cause premature PPP session disconnects.
