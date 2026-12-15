@@ -49,6 +49,7 @@ SPECVERSION = 110h	; packet driver spec
 ; extensions to packet driver interface
 ;
 RECONNECT_EXTENSION = 196
+GET_HANDLES_EXTENSION = 197	; C5h, enumerate receive handles
 ;
 ; packet driver error codes
 ;
@@ -793,6 +794,27 @@ norelease:
 	ret
 endp
 ;
+; note 2026/12/15, https://github.com/gpdm/LSPPP/issues/2
+; LSPPP private extension for handle management
+;
+; An application that crashes may leave a receive handle behind.
+; Return the handle table so a utility can list its entries and
+; release unwanted registrations via the existing release_type call.
+; AH = GET_HANDLES_EXTENSION (C5h)
+; CF clear on success, ES:DI = handle table, CX = number of slots,
+; DX = size of each entry (in bytes).
+; Each entry's offset is its handle, DF_READY indicates an active one.
+; Treat the table as read only; do not modify it directly.
+;
+epx_get_handles	PROC
+	mov	[bp]._DI,offset cgroup:handletab
+	mov	[bp]._ES,cs
+	mov	[bp]._CX,MAXHANDLES
+	mov	[bp]._DX,size ucdata
+	clc
+	ret
+endp
+;
 ; synchronous packet send...
 ;
 ; well actually as soon as we move to an internal buffer we return
@@ -1189,6 +1211,11 @@ endif
 	jnc	pktx			; see if function return error
 	jmp	doerr			; else have an error
 pktenerr:
+	cmp	bx,GET_HANDLES_EXTENSION-1 ; see if is get handles
+	jnz	notgethandles
+	call	epx_get_handles
+	jmp	pktx
+notgethandles:
 	cmp	bx,RECONNECT_EXTENSION-1; see if is reconnect
 	jnz	doerr			; nope, do error
 ;
