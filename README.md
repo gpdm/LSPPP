@@ -34,7 +34,9 @@ The GitHub project includes two builds:
 * a native build assembled in DOSBox-X using TASM 5.0
 * a cross-platform assembled build using OpenWatcom
 
-I provide both builds for now, just to rule potential compat issue caused by cross-platform assembly.
+I provide both builds for now, just to rule potential compat issue caused by cross-platform OpenWatcom assembly.
+
+Additionally, both builds are also available as a [UPX](https://github.com/upx/upx) compressed package.
 
 ### Native Build on DOS
 
@@ -64,6 +66,17 @@ during the assembly run.
 See [patches/README.md](patches/README.md) for more details.
 
 The resulting dist files are placed in the `build/WATCOM` directory.
+
+### UPX Compression
+
+The repo provides the `compress.sh` script, which can apply UPX compression to the binaries, if desired.
+Compression is not applied by default on local builds.
+
+It should be straight forward:
+
+```text
+Usage: ./compress.sh TASM|WATCOM
+```
 
 ## Documentation
 
