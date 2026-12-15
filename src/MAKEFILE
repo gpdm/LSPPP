@@ -1,3 +1,16 @@
+#
+# LSPPP - DOS PPP Packet Driver
+# Copyright (C) 1997-2003 David Lindauer
+#
+# Modifications and extensions Copyright (C) 2026
+# Gianpaolo Del Matto (THE PHINTAGE COLLECTOR).
+#
+# Distributed under the GNU General Public License,
+# version 2 or (at your option) any later version.
+# See COPYING for details.
+#
+# https://github.com/gpdm/LSPPP
+#
 BUILD = ..\BUILD
 DIST = $(BUILD)\TASM
 OBJ = $(DIST)\OBJ

@@ -1,0 +1,28 @@
+LSPPP, Changes
+==============
+
+HEAD
+====
+
+* Fixed incorrect Magic Number handling in LCP Echo Replies.
+  Previously, LSPPP returned the peer's Magic Number instead
+  of its own, causing modern PPP servers such as pppd to
+  incorrectly detect a looped back connection and terminate
+  the session.
+
+* Changed the PPP protocol dispatch order to give LCP packets
+  priority over registered application handlers. Previously,
+  applications using a wildcard protocol registration could
+  intercept LCP packets, causing Echo Requests to remain
+  unanswered while those applications were running.
+
+* Introduced a private packet driver API extension (C5h) to
+  enumerate registered packet driver handles. This provides
+  the basis for identifying and manually releasing stale
+  handles left behind by applications that have terminated
+  without properly releasing their registrations.
+
+1.0
+===
+
+* Original release by David Lindauer.
