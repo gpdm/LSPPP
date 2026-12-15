@@ -55,6 +55,9 @@ jobs:
             SET PATH=C:\TASM5\BIN;%PATH%
             CD \SRC
             MAKE ALL > C:\BUILD\TASM\BUILD.LOG
+            IF ERRORLEVEL 1 GOTO DONE
+            ECHO OK > C:\BUILD\TASM\BUILD.OK
+            :DONE            
             EXIT
           conf: |
             [cpu]
