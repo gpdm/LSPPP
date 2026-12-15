@@ -23,10 +23,10 @@ jobs:
       - name: Checkout LSPPP source
         uses: actions/checkout@v6
 
-      - name: Checkout Borland tools
+      - name: Checkout Build tools
         uses: actions/checkout@v6
         with:
-          repository: gpdm/BorlandTools
+          repository: gpdm/BuildTools
           token: ${{ secrets.BuildTools }}
           path: tools
           persist-credentials: false
