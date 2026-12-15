@@ -1,0 +1,72 @@
+name: Build LSPPP (TASM)
+
+  on:
+  push:
+    paths:
+      - 'src/**'
+      - 'patches/**'
+      - 'build.sh'
+      - '.github/workflows/build-tasm.yml'
+  workflow_dispatch:
+
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Install DOSBox-X
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dosbox-x xvfb
+
+      - name: Prepare build environment
+        run: |
+          mkdir -p build/TASM/OBJ
+          Xvfb :99 -screen 0 1024x768x24 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+      - name: Build LSPPP
+        uses: joncloud/dos-build-action@v1
+        with:
+          programs: |
+            $/turbo-asm/2.01:C:\TASM
+            src:C:\SRC
+            build:C:\BUILD
+          run: |
+            C:
+            CD \SRC
+            MAKE ALL > C:\BUILD\TASM\BUILD.LOG
+            IF ERRORLEVEL 1 GOTO DONE
+            ECHO OK > C:\BUILD\TASM\BUILD.OK
+            :DONE
+            EXIT
+          conf: |
+            [cpu]
+            cycles=max
+
+      - name: Verify release files
+        run: |
+          cat build/TASM/BUILD.LOG
+          test -f build/TASM/BUILD.OK
+          test -s build/TASM/LSPPP.EXE
+          test -s build/TASM/README.TXT
+          test -s build/TASM/COPYING
+          python3 -c 'from pathlib import Path; assert Path("build/TASM/LSPPP.EXE").read_bytes()[:2] == b"MZ", "Not a DOS MZ executable"'
+
+      - name: Upload LSPPP package
+        uses: actions/upload-artifact@v4
+        with:
+          name: LSPPP-TASM
+          path: |
+            build/TASM/LSPPP.EXE
+            build/TASM/README.TXT
+            build/TASM/COPYING
+          if-no-files-found: error

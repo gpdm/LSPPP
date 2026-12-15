@@ -7,7 +7,6 @@ on:
       - 'patches/**'
       - 'build.sh'
       - '.github/workflows/build.yml'
-      - '.gitattributes'
   workflow_dispatch:
 
 permissions:
