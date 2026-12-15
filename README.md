@@ -29,6 +29,13 @@ For more details see [CHANGES](CHANGES).
 
 ## Building
 
+The GitHub project includes two builds:
+
+* a native build assembled in DOSBox-X using TASM 5.0
+* a cross-platform assembled build using OpenWatcom
+
+I provide both builds for now, just to rule potential compat issue caused by cross-platform assembly.
+
 ### Native Build on DOS
 
 The original source and Borland MAKEFILE are in `SOURCE/LSPPP`. The original build requires Turbo Assembler (`TASM.EXE`), Turbo Linker (`TLINK.EXE`) and Borland Make (`MAKE.EXE`).
@@ -50,8 +57,6 @@ With `wasm` and `wlink` available in your PATH, simply run:
 ```bash
 ./build.sh
 ```
-
-This is also the default build on the GutHub project.
 
 NOTE: For assembling with `wasm`, some compatibility patches are required to the source code.
 These patches are not part of the plain source files found in `src`, but are only applied temporarily
