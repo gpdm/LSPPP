@@ -1,6 +1,6 @@
 name: Build LSPPP (TASM)
 
-  on:
+on:
   push:
     paths:
       - 'src/**'
