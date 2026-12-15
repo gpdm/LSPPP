@@ -552,6 +552,20 @@ foundvectlsppp  db      0
 freevect	db	0
 oldctrlbrk	dd	0
 handle_stub	db	"Handle management not implemented yet",13,10,'$'
+handle_int	dd	0
+handle_nodrv	db	"No LSPPP driver loaded",13,10,'$'
+handle_many	db	"More than one LSPPP driver found",13,10,'$'
+handle_noapi	db	"Driver does not support handle management",13,10,'$'
+handle_layout	db	"Unknown handle table format",13,10,'$'
+handle_title	db	"LSPPP at vector "
+handle_vec	db	"  h",13,10,'$'
+handle_header	db	"Handle  Protocol  Callback",13,10,'$'
+handle_row	db	"        "
+handle_proto	db	"          "
+handle_cbseg	db	"    :"
+handle_cbofs	db	"    ",13,10,'$'
+handle_none	db	"No active handles",13,10,'$'
+handle_seen	db	0
 ;
 ; subroutine to print a text string
 ;
@@ -1019,11 +1033,170 @@ closehandles proc
 closehandles endp
 ;
 ; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
-; List the handles of the already resident driver (stub for now).
+; Locate our resident driver in the same vector range as scanvects().
+; We only need the LSPPP signature here, not the driver_info call.
+; If there is more than one of us, don't guess which one to use.
+;
+find_handle_driver PROC
+	mov	[vector],0
+ifdef PORTFOLIO
+	mov	bx,62h
+else
+	mov	bx,60h
+endif
+	cld
+fhd_loop:
+	mov	[foundvectlsppp],0
+	call	verifypacketvect
+	cmp	[foundvectlsppp],0
+	jz	fhd_next
+	cmp	[vector],0
+	jnz	fhd_many
+	mov	[vector],bl
+fhd_next:
+	inc	bl
+	cmp	bl,67h		; skip EMS
+	jnz	fhd_pic
+	inc	bl
+fhd_pic:
+	cmp	bl,70h		; skip the second PIC
+	jnz	fhd_end
+	mov	bl,78h
+fhd_end:
+	cmp	bl,80h
+	jb	fhd_loop
+	xor	bx,bx
+	mov	bl,[vector]
+	or	bl,bl
+	jz	fhd_none
+	xor	ax,ax
+	mov	es,ax
+	shl	bx,1
+	shl	bx,1
+	mov	ax,es:[bx]
+	mov	word ptr [handle_int],ax
+	mov	ax,es:[bx+2]
+	mov	word ptr [handle_int+2],ax
+	ret
+fhd_none:
+	mov	dx,offset cgroup:handle_nodrv
+	jmp	errexit
+fhd_many:
+	mov	dx,offset cgroup:handle_many
+	jmp	errexit
+find_handle_driver ENDP
+;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; Call the resident packet driver via its interrupt vector.
+; Save DS as we will still need our own data afterwards.
+;
+handle_driver_call PROC
+	push	ds
+	pushf
+	cli
+	call	dword ptr [handle_int]
+	pop	ds
+	ret
+handle_driver_call ENDP
+;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; Get the table via our C5h extension.  The current ucdata entry
+; is 7 bytes (protocol, callback offset/segment, flags).
+; We only read it here, any clearing is done via release_type().
+;
+get_handle_table PROC
+	call	find_handle_driver
+	mov	ax,0c500h
+	call	handle_driver_call
+	jc	ght_noapi
+	cmp	dx,7
+	jnz	ght_layout
+	or	cx,cx
+	jz	ght_layout
+	ret
+ght_noapi:
+	mov	dx,offset cgroup:handle_noapi
+	jmp	errexit
+ght_layout:
+	mov	dx,offset cgroup:handle_layout
+	jmp	errexit
+get_handle_table ENDP
+;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; Print a word in hex to ES:DI using the existing byte formatter.
+;
+form_handle_word PROC
+	push	ax
+	mov	al,ah
+	call	formbyte2
+	pop	ax
+	call	formbyte2
+	ret
+form_handle_word ENDP
+;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; List the handles that are in use.  The offset of each entry is
+; the handle itself, not its index in the table.
 ;
 list_handles PROC
-	mov	dx,offset cgroup:handle_stub
-	jmp	errexit
+	call	get_handle_table
+	push	es
+	push	di
+	push	cx
+	push	ds
+	pop	es
+	cld
+	mov	al,[vector]
+	mov	di,offset cgroup:handle_vec
+	call	formbyte2
+	mov	dx,offset cgroup:handle_title
+	call	printtext
+	mov	dx,offset cgroup:handle_header
+	call	printtext
+	pop	cx
+	pop	di
+	pop	es
+	mov	[handle_seen],0
+lh_loop:
+	test	byte ptr es:[di+6],1	; DF_READY
+	jz	lh_next
+	mov	[handle_seen],1
+	push	cx
+	push	di
+	push	es
+	mov	ax,di
+	mov	bx,es:[di]		; protocol
+	mov	si,es:[di+2]		; callback offset
+	mov	dx,es:[di+4]		; callback segment
+	push	ds
+	pop	es
+	cld
+	mov	di,offset cgroup:handle_row
+	call	form_handle_word
+	mov	ax,bx
+	mov	di,offset cgroup:handle_proto
+	call	form_handle_word
+	mov	ax,dx
+	mov	di,offset cgroup:handle_cbseg
+	call	form_handle_word
+	mov	ax,si
+	mov	di,offset cgroup:handle_cbofs
+	call	form_handle_word
+	mov	dx,offset cgroup:handle_row
+	call	printtext
+	pop	es
+	pop	di
+	pop	cx
+lh_next:
+	add	di,7
+	loop	lh_loop
+	cmp	[handle_seen],0
+	jnz	lh_done
+	mov	dx,offset cgroup:handle_none
+	call	printtext
+lh_done:
+	mov	ax,4c00h
+	int	21h
 list_handles ENDP
 ;
 ; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
