@@ -384,36 +384,58 @@ SendEchoReq endp
 ; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/1
 ; even though this function is named "LCP_handler", it is way more
 ; than that, also processing IPCP and PAP packets, and furtherly
-; dispatching IP packets to the iphandle() routine as well.
+; dispatching IP packets to the iphandle() routine and protocols
+; to registered applictions via the listedprothandler() as well.
 ;
 LCP_handler PROC
 
 	; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/1
-	; Experimental Fix/test -- see if we should handle LCP packets first
-	; and if the old code prevented LCP from a suspected entrance to
-	; a registered application-side handler by accident.
 	;
-	; see further below how dispatch goes either to iphandle()
-	; or listedprothandler() depending on the protocol type.
+	; The original code would first attempt to pass incoming packets
+	; to either iphandle() or listedprothandler(), provided that
+	; IPCP was already in the opened state.
 	;
-	; I've seen a packet driver registration before, when I was inspection
-	; microweb crashes:
+	; I've noticed the following packet driver registration when
+	; I was investigating the MicroWeb crashes using DEBUG:
 	;
-	;	D 0586:15C4 L 7
-	;   0586:15C0    FF FF 0C DC-09 1C 01
+	;   D 0586:15C4 L 7
+	;   0586:15C4    FF FF 0C DC-09 1C 01
 	;
-	; The first two bytes where FF FF, which is a wildcard protocol handler
-	; registration.
-	; In my assumption prooves correct, the wildcard registration causes
-	; also the LCP packets to be passed to microweb, or likewise another
-	; application if they use a wildcard as well.
-	; This would prevent the LCP echo request to ever end up with our
-	; own LCP protocol handler.
+	; The first two bytes were FF FF, which indicates a wildcard
+	; protocol handler registration.
 	;
-	; The following patch ensures that LCP packets are processed internally
-	; before any wildcard protocol handlers can intercept them.
-    cmp ax,LCP_PROTOCOL
-    jz  nolist
+	; Looking at listedprothandler(), we can see that if no handler
+	; for the actual protocol type was found, it also checks for
+	; such a wildcard registration:
+	;
+	;   mov dx,0ffffh       ; dummy for 'match all'
+	;   call scan_for_type
+	;
+	; As such, LCP packets would also be passed to MicroWeb, or
+	; likewise any other application using a wildcard registration.
+	;
+	; Even if the application doesn't actually do anything with
+	; the packet, listedprothandler() returns with the carry flag
+	; cleared after dispatching it.
+	;
+	; This would prevent the LCP echo requests from ever ending
+	; up with our own LCP state machine, which explains why they
+	; remained unanswered while MicroWeb or mTCP PING was running,
+	; but were answered again once the application was terminated.
+	;
+	; The following patch ensures that LCP packets are processed
+	; internally before any registered application handler can
+	; intercept them.
+	;
+	; This has been successfully tested with both the TASM and
+	; Open Watcom builds, including extended sessions with mTCP
+	; PING and MicroWeb.
+	;
+	; NOTE: The same issue may potentially affect other internal
+	; PPP protocols, such as IPCP and PAP, but for the time being
+	; I'm deliberately limiting this fix to LCP.
+	cmp	ax,LCP_PROTOCOL
+	jz	nolist
 
 	mov	bx,offset cgroup:IPCP_struc		; first see if IPCP
 	cmp	[bx].sm_state,ST_OPENED		; is opened
