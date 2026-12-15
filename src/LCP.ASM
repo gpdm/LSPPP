@@ -381,7 +381,40 @@ SendEchoReq endp
 ;
 ; when we receive something in PPP it comes here
 ;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/1
+; even though this function is named "LCP_handler", it is way more
+; than that, also processing IPCP and PAP packets, and furtherly
+; dispatching IP packets to the iphandle() routine as well.
+;
 LCP_handler PROC
+
+	; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/1
+	; Experimental Fix/test -- see if we should handle LCP packets first
+	; and if the old code prevented LCP from a suspected entrance to
+	; a registered application-side handler by accident.
+	;
+	; see further below how dispatch goes either to iphandle()
+	; or listedprothandler() depending on the protocol type.
+	;
+	; I've seen a packet driver registration before, when I was inspection
+	; microweb crashes:
+	;
+	;	D 0586:15C4 L 7
+	;   0586:15C0    FF FF 0C DC-09 1C 01
+	;
+	; The first two bytes where FF FF, which is a wildcard protocol handler
+	; registration.
+	; In my assumption prooves correct, the wildcard registration causes
+	; also the LCP packets to be passed to microweb, or likewise another
+	; application if they use a wildcard as well.
+	; This would prevent the LCP echo request to ever end up with our
+	; own LCP protocol handler.
+	;
+	; The following patch ensures that LCP packets are processed internally
+	; before any wildcard protocol handlers can intercept them.
+    cmp ax,LCP_PROTOCOL
+    jz  nolist
+
 	mov	bx,offset cgroup:IPCP_struc		; first see if IPCP
 	cmp	[bx].sm_state,ST_OPENED		; is opened
 	jnz	nolist				; no, these protocols not known
