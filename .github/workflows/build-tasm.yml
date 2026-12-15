@@ -35,6 +35,7 @@ jobs:
 
       - name: Build LSPPP
         uses: joncloud/dos-build-action@v1
+        timeout-minutes: 3
         with:
           programs: |
             $/turbo-asm/2.01:C:\TASM
@@ -42,16 +43,33 @@ jobs:
             build:C:\BUILD
           run: |
             C:
+            DIR C:\TASM > C:\BUILD\TASM\TOOLS.LOG
             CD \SRC
+            DIR > C:\BUILD\TASM\SRC.LOG
             MAKE ALL > C:\BUILD\TASM\BUILD.LOG
-            IF ERRORLEVEL 1 GOTO DONE
+            IF ERRORLEVEL 1 GOTO FAILED
             ECHO OK > C:\BUILD\TASM\BUILD.OK
+            GOTO DONE
+            :FAILED
+            ECHO FAILED > C:\BUILD\TASM\BUILD.ERR
             :DONE
             EXIT
+            REM END
           conf: |
             [cpu]
             cycles=max
 
+      - name: Display build diagnostics
+        if: always()
+        run: |
+          ls -laR build/TASM
+          for log in build/TASM/*.LOG; do
+            if [ -f "$log" ]; then
+              echo "=== $log ==="
+              cat "$log"
+            fi
+          done
+          
       - name: Verify release files
         run: |
           cat build/TASM/BUILD.LOG
