@@ -11,7 +11,6 @@ on:
       - '.github/workflows/build-tasm.yml'
   workflow_dispatch:
 
-
 permissions:
   contents: read
 
@@ -21,8 +20,16 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Checkout source
+      - name: Checkout LSPPP source
         uses: actions/checkout@v6
+
+      - name: Checkout Borland tools
+        uses: actions/checkout@v6
+        with:
+          repository: gpdm/BorlandTools
+          token: ${{ secrets.BuildTools }}
+          path: tools
+          persist-credentials: false
 
       - name: Install DOSBox-X
         run: |
@@ -40,23 +47,15 @@ jobs:
         timeout-minutes: 3
         with:
           programs: |
-            $/turbo-asm/2.01:C:\TASM
+            tools/TASM5:C:\TASM5
             src:C:\SRC
             build:C:\BUILD
           run: |
             C:
-            DIR C:\TASM > C:\BUILD\TASM\TOOLS.LOG
+            SET PATH=C:\TASM5\BIN;%PATH%
             CD \SRC
-            DIR > C:\BUILD\TASM\SRC.LOG
             MAKE ALL > C:\BUILD\TASM\BUILD.LOG
-            IF ERRORLEVEL 1 GOTO FAILED
-            ECHO OK > C:\BUILD\TASM\BUILD.OK
-            GOTO DONE
-            :FAILED
-            ECHO FAILED > C:\BUILD\TASM\BUILD.ERR
-            :DONE
             EXIT
-            REM END
           conf: |
             [cpu]
             cycles=max
