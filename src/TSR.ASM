@@ -60,6 +60,7 @@ endif
 	extrn	dial_timeout : word,dial_number : byte,dial_retries : word
 	extrn	dialer : PROC, dial_init : PROC, formbyte2 : PROC
 	extrn connect : PROC, clflags : word, parse_comline : PROC
+	extrn clearhandle : word
 	extrn numservers : byte, baseservers : byte, hangup : PROC
 	extrn LCP_struc : statemachine, IPCP_struc : statemachine
         extrn authenticated : byte, SendEchoReq : PROC
@@ -550,6 +551,7 @@ foundvect	db	0
 foundvectlsppp  db      0
 freevect	db	0
 oldctrlbrk	dd	0
+handle_stub	db	"Handle management not implemented yet",13,10,'$'
 ;
 ; subroutine to print a text string
 ;
@@ -1016,6 +1018,22 @@ closehandles proc
 	ret
 closehandles endp
 ;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; List the handles of the already resident driver (stub for now).
+;
+list_handles PROC
+	mov	dx,offset cgroup:handle_stub
+	jmp	errexit
+list_handles ENDP
+;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; Clear a single handle of the resident driver (stub for now).
+;
+clear_handle PROC
+	mov	dx,offset cgroup:handle_stub
+	jmp	errexit
+clear_handle ENDP
+;
 ; main routine
 ;
 go	PROC
@@ -1046,7 +1064,17 @@ endif
 	call	get_cpu			; get CPU type
 	call	setport			; set inital comm port and int
 	call	parse_comline
-	jc	nocom
+	jnc	go_parsed
+	jmp	nocom
+go_parsed:
+	test	[clflags],LH_OPTION
+	jz	go_notlist
+	call	list_handles		; won't return
+go_notlist:
+	test	[clflags],CH_OPTION
+	jz	go_notclear
+	call	clear_handle		; won't return
+go_notclear:
 	test	[clflags],U_OPTION	; see if unload option
 	jnz	unload		; yes to do it
 	call	pkt_init		; initialize the packet driver routines

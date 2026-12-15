@@ -60,6 +60,8 @@ BAD_MRU_ERR     = 12
 ; d[r]:$ - dial (phone number)
 ; l - log file
 ; u - terminate TSR
+; LH - list handles
+; CH:% - clear handle
 
 cgroup group tsr,config
 assume	cs:cgroup
@@ -161,6 +163,9 @@ envstr          db      256 DUP (0)
 filename        db      260 DUP (0)
 switchval	db	0
 inbyte          db      0
+	public	clearhandle
+clearhandle	dw	0
+badhandleopt	db	"Use /LH or /CH: followed by a hex handle (1-4 digits)",13,10,'$'
 ;
 ; parameter vectors
 ;
@@ -765,12 +770,134 @@ cne:
 	ret
 chkname	ENDP
 ;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; skip spaces and tabs in the handle management command line
+;
+skip_handle_space PROC
+	mov	al,[si]
+	cmp	al,' '
+	jz	hs_next
+	cmp	al,9
+	jnz	hs_done
+hs_next:
+	inc	si
+	jmp	skip_handle_space
+hs_done:
+	ret
+skip_handle_space ENDP
+;
+; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
+; Check for /LH or /CH first, as these are meant for the already
+; resident driver and not for setting it up.  We don't want a /CH
+; from LSPPP.CFG or the environment to accidentally clear a handle.
+; Only accept one such option, on its own on the command line.
+; Carry set if invalid, otherwise clflags tells us what to do.
+;
+parse_handle_option PROC
+	push	ds
+	mov	ax,cs
+ifdef EXE
+	sub	ax,10h
+endif
+	mov	ds,ax
+	mov	si,COMLINE
+	call	skip_handle_space
+	cmp	al,'/'
+	jz	phopt_switch
+	cmp	al,'-'
+	jnz	phopt_other
+phopt_switch:
+	inc	si
+	mov	al,[si]
+	and	al,0dfh
+	cmp	al,'L'
+	jz	phopt_list
+	cmp	al,'C'
+	jnz	phopt_other
+	mov	al,[si+1]
+	and	al,0dfh
+	cmp	al,'H'
+	jnz	phopt_other
+	add	si,2
+	jmp	phopt_clear
+phopt_list:
+	mov	al,[si+1]
+	and	al,0dfh
+	cmp	al,'H'
+	jnz	phopt_other	; e.g. /L: is still the LCP option
+	add	si,2
+	call	skip_handle_space
+	cmp	al,13
+	jnz	phopt_bad
+	or	cs:[clflags],LH_OPTION
+phopt_other:
+	pop	ds
+	clc
+	ret
+phopt_clear:
+	cmp	byte ptr [si],':'
+	jnz	phopt_bad
+	inc	si
+	xor	bx,bx		; handle in BX
+	xor	cx,cx		; count the hex digits
+phopt_digit:
+	mov	al,[si]
+	cmp	al,'0'
+	jb	phopt_end
+	cmp	al,'9'
+	jbe	phopt_number
+	and	al,0dfh
+	cmp	al,'A'
+	jb	phopt_end
+	cmp	al,'F'
+	ja	phopt_end
+	sub	al,'A'-10
+	jmp	phopt_add
+phopt_number:
+	sub	al,'0'
+phopt_add:
+	cmp	cx,4
+	jae	phopt_bad	; don't let a long number wrap around
+	shl	bx,1
+	shl	bx,1
+	shl	bx,1
+	shl	bx,1
+	xor	ah,ah
+	or	bx,ax
+	inc	cx
+	inc	si
+	jmp	phopt_digit
+phopt_end:
+	or	cx,cx
+	jz	phopt_bad
+	call	skip_handle_space
+	cmp	al,13
+	jnz	phopt_bad
+	mov	cs:[clearhandle],bx
+	or	cs:[clflags],CH_OPTION
+	jmp	phopt_other
+phopt_bad:
+	pop	ds
+	mov	dx,offset cgroup:badhandleopt
+	call	printtext
+	stc
+	ret
+parse_handle_option ENDP
+;
 ; main command line parser
 ; parses both environ and command line
 ;
 parse_comline PROC
 	push	cs
 	pop	es
+	call	parse_handle_option
+	jc	pcl_handle_exit
+	test	cs:[clflags],LH_OPTION OR CH_OPTION
+	jz	pcl_regular
+	clc
+pcl_handle_exit:
+	ret
+pcl_regular:
         call    parse_configfile
 ifdef EXE
 	mov 	ax,cs
