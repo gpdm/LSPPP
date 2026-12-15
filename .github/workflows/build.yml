@@ -1,0 +1,50 @@
+name: Build LSPPP
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'patches/**'
+      - 'build.sh'
+      - '.github/workflows/build.yml'
+      - '.gitattributes'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Setup Open Watcom
+        uses: open-watcom/setup-watcom@v1
+        with:
+          version: '2.0-64'
+          tag: current
+          target: dos
+
+      - name: Build LSPPP
+        run: bash build.sh
+
+      - name: Verify release files
+        run: |
+          test -s build/LSPPP.EXE
+          test -s build/README.TXT
+          test -s build/COPYING
+          python3 -c 'from pathlib import Path; assert Path("build/LSPPP.EXE").read_bytes()[:2] == b"MZ", "Not a DOS MZ executable"'
+
+      - name: Upload LSPPP package
+        uses: actions/upload-artifact@v4
+        with:
+          name: LSPPP
+          path: |
+            build/LSPPP.EXE
+            build/README.TXT
+            build/COPYING
+          if-no-files-found: error
