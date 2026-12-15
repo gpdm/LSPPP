@@ -551,7 +551,10 @@ foundvect	db	0
 foundvectlsppp  db      0
 freevect	db	0
 oldctrlbrk	dd	0
-handle_stub	db	"Handle management not implemented yet",13,10,'$'
+handle_invalid	db	"Handle not in use or invalid",13,10,'$'
+handle_failed	db	"Could not release handle",13,10,'$'
+handle_released	db	"Handle "
+handle_relnum	db	"     released",13,10,'$'
 handle_int	dd	0
 handle_nodrv	db	"No LSPPP driver loaded",13,10,'$'
 handle_many	db	"More than one LSPPP driver found",13,10,'$'
@@ -1200,10 +1203,40 @@ lh_done:
 list_handles ENDP
 ;
 ; note 2026/12/15 as per https://github.com/gpdm/LSPPP/issues/2
-; Clear a single handle of the resident driver (stub for now).
+; Clear one of the handles listed by /LH.  Make sure it is actually
+; the offset of an active entry before calling release_type (03h).
+; We don't clear the table ourselves or touch the PPP connection.
 ;
 clear_handle PROC
-	mov	dx,offset cgroup:handle_stub
+	call	get_handle_table
+ch_loop:
+	cmp	di,[clearhandle]
+	jz	ch_found
+	add	di,7
+	loop	ch_loop
+	jmp	ch_invalid
+ch_found:
+	test	byte ptr es:[di+6],1	; DF_READY
+	jz	ch_invalid
+	mov	bx,di
+	mov	ax,0300h		; release_type
+	call	handle_driver_call
+	jc	ch_failed
+	push	ds
+	pop	es
+	cld
+	mov	ax,[clearhandle]
+	mov	di,offset cgroup:handle_relnum
+	call	form_handle_word
+	mov	dx,offset cgroup:handle_released
+	call	printtext
+	mov	ax,4c00h
+	int	21h
+ch_invalid:
+	mov	dx,offset cgroup:handle_invalid
+	jmp	errexit
+ch_failed:
+	mov	dx,offset cgroup:handle_failed
 	jmp	errexit
 clear_handle ENDP
 ;
