@@ -9,7 +9,7 @@ While testing LSPPP 1.0 with [TPC-VModem](https://github.com/gpdm/TPC-VModem) an
 One of them turned out to be related to LCP Echo Replies. LSPPP appears to copy the Magic Number from the incoming Echo Request instead of returning its own negotiated Magic Number, causing pppd to reject the reply and eventually terminate the connection.
 Furtherly, LCP Echo Requests were not answered while an application was transmitting its own payload through LSPPP. Both of which would cause premature PPP session disconnects.
 
-As LSPPP is unmaintained for many years, I had to either live with a workaround, or for for a proper bugfix.
+As LSPPP is unmaintained for many years, I had to either live with a workaround, or go for a proper bugfix.
 I choose the latter to address the root cause in LSPPP to make it work out-of-the-box with my two projects.
 
 This is an independent fork of LSPPP 1.0, based on the [FreeDOS package](https://gitlab.com/FreeDOS/net/lsppp).
