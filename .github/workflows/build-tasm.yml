@@ -82,7 +82,7 @@ jobs:
           python3 -c 'from pathlib import Path; assert Path("build/TASM/LSPPP.EXE").read_bytes()[:2] == b"MZ", "Not a DOS MZ executable"'
 
       - name: Upload LSPPP package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: LSPPP-TASM
           path: |
