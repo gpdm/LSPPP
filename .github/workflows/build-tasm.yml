@@ -3,11 +3,9 @@ name: Build LSPPP (TASM)
 on:
   push:
     paths:
-      # Automatic builds temporarily disabled
-      # until the TASM build workflow is fixed.
-      # - 'src/**'
-      # - 'patches/**'
-      # - 'build.sh'
+      - 'src/**'
+      - 'patches/**'
+      - 'build.sh'
       - '.github/workflows/build-tasm.yml'
   workflow_dispatch:
 
