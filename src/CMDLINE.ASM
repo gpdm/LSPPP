@@ -143,6 +143,9 @@ helpmsg		db	"usage: lsppp [options]"
                 db      "/A:#,#",9,"PAP timeout & count",9,9
 		db	"/V:%",9,"Packet driver vector",13,10
 
+		db	"/LH",9,"List handles",9,9,9
+		db	"/CH:%",9,"Clear handle",13,10
+
                 db      13,10
 		db	9,"* = a string (possibly quoted)",13,10
 		db	9,"# = a number",9,"@ = ip address",9,"% = hex number",13,10

@@ -203,6 +203,23 @@ Configuration options are as follows:
 	count retries have been done LSPPP will give up.  
 	default: /L:3,10
 
+/LH     List handles
+
+        Lists the handles currently in use by a resident LSPPP driver,
+        including their protocol and receive callback address.
+
+/CH:%   Clear handle
+
+        Releases one of the handles listed by /LH.  The handle number
+        is hexadecimal, e.g. /CH:15C4.  This may be useful if an
+        application crashed without releasing its handle.  Only clear
+        a handle if you know that its application is no longer using it.
+        The PPP connection itself is not terminated.
+
+        Both /LH and /CH are to be used on their own on the command
+        line, not in LSPPP.CFG or the LSPPP environment variable.
+        They require a resident LSPPP driver supporting handle management.
+
 /M:*    Modem init string
 	
 	Specify a string to use to initialize the modem when dialing.  
