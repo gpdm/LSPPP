@@ -28,6 +28,9 @@ jobs:
           tag: current
           target: dos
 
+      - name: Install UPX
+        run: sudo apt-get install -y upx-ucl
+
       - name: Build LSPPP
         run: bash build.sh
 
@@ -38,6 +41,9 @@ jobs:
           test -s build/WATCOM/COPYING
           python3 -c 'from pathlib import Path; assert Path("build/WATCOM/LSPPP.EXE").read_bytes()[:2] == b"MZ", "Not a DOS MZ executable"'
 
+      - name: Compress LSPPP
+        run: bash compress.sh WATCOM          
+
       - name: Upload LSPPP package
         uses: actions/upload-artifact@v7
         with:
@@ -47,3 +53,13 @@ jobs:
             build/WATCOM/README.TXT
             build/WATCOM/COPYING
           if-no-files-found: error
+
+      - name: Upload LSPPP UPX package
+        uses: actions/upload-artifact@v7
+        with:
+          name: LSPPP-UPX
+          path: |
+            build/WATCOM-UPX/LSPPP.EXE
+            build/WATCOM-UPX/README.TXT
+            build/WATCOM-UPX/COPYING
+          if-no-files-found: error          
