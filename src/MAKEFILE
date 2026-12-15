@@ -1,25 +1,26 @@
 BUILD = ..\BUILD
 DIST = $(BUILD)\TASM
+OBJ = $(DIST)\OBJ
 
 FILES = \
-$(DIST)\tsr.obj \
-$(DIST)\arp.obj \
-$(DIST)\bootp.obj \
-$(DIST)\cmdline.obj \
-$(DIST)\connect.obj \
-$(DIST)\dialer.obj \
-$(DIST)\ipcp.obj \
-$(DIST)\LCP.obj \
-$(DIST)\log.obj \
-$(DIST)\md5.obj \
-$(DIST)\PAPCHAP.obj \
-$(DIST)\PKT.obj \
-$(DIST)\portfol.obj \
-$(DIST)\PPP.obj \
-$(DIST)\statem.obj \
-$(DIST)\vjcomp.obj
+$(OBJ)\tsr.obj \
+$(OBJ)\arp.obj \
+$(OBJ)\bootp.obj \
+$(OBJ)\cmdline.obj \
+$(OBJ)\connect.obj \
+$(OBJ)\dialer.obj \
+$(OBJ)\ipcp.obj \
+$(OBJ)\LCP.obj \
+$(OBJ)\log.obj \
+$(OBJ)\md5.obj \
+$(OBJ)\PAPCHAP.obj \
+$(OBJ)\PKT.obj \
+$(OBJ)\portfol.obj \
+$(OBJ)\PPP.obj \
+$(OBJ)\statem.obj \
+$(OBJ)\vjcomp.obj
 
-{.}.asm{$(DIST)}.obj:
+{.}.asm{$(OBJ)}.obj:
 	TASM /DEXE -m99 $<,$@
 
 all: dirs $(FILES)
@@ -35,9 +36,10 @@ $(DIST)\LSPPP.MAP
 dirs:
 	@if not exist $(BUILD) mkdir $(BUILD)
 	@if not exist $(DIST)\NUL mkdir $(DIST)
+	@if not exist $(OBJ)\NUL mkdir $(OBJ)
 
 clean:
-	@if exist $(DIST)\*.OBJ del $(DIST)\*.OBJ
+	@if exist $(OBJ)\*.OBJ del $(OBJ)\*.OBJ
 	@if exist $(DIST)\LSPPP.EXE del $(DIST)\LSPPP.EXE
 	@if exist $(DIST)\LSPPP.MAP del $(DIST)\LSPPP.MAP
 	@if exist $(DIST)\README.TXT del $(DIST)\README.TXT
