@@ -46,6 +46,9 @@
 
      LSPPP - DOS PPP Packet Driver
      Copyright (C) 1997-2003  David Lindauer
+
+     Modifications and extensions Copyright (C) 2026
+     Gianpaolo Del Matto (THE PHINTAGE COLLECTOR).
  
      This program is free software; you can redistribute it and/or modify
      it under the terms of the GNU General Public License as published by
@@ -70,6 +73,11 @@
      David Lindauer
      850 Washburn Ave.  Apt  99
      Louisville, KY 40222
+
+    For questions and bug reports regarding the modified version,
+    you may contact the maintainer via the GitHub project at:
+    
+    https://github.com/gpdm/LSPPP     
 
  
 3) Configuration
