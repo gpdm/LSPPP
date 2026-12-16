@@ -73,9 +73,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          NOTES=$(cat <<'EOF'
+          ## Release Notes
+
+          Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+
+          ## Package Naming Convention
+
+          ```text
+          LSP10AWU.ZIP
+          |  |  ||
+          |  |  |+======== (optional) UPX compressed
+          |  |  +========= W = Open Watcom build, T = TASM build
+          |  +============ Version 1.0.10 (hexadecimal)
+          +=============== LSPPP
+          ```
+
+          To stay within 8.3 naming convention, the version is encoded in hex.
+          For example, version 1.0.10 is encoded as `10A`, and version 1.10.3 as `1A3`.
+
+          ## Changelog
+          
+          EOF
+          )
+
           gh release create "$GITHUB_REF_NAME" release/*.ZIP \
             --repo "$GITHUB_REPOSITORY" \
             --title "LSPPP ${GITHUB_REF_NAME#v}" \
             --draft \
             --verify-tag \
+            --notes "$NOTES" \
             --generate-notes

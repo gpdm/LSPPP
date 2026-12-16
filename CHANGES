@@ -1,8 +1,8 @@
 LSPPP, Changes
 ==============
 
-HEAD
-====
+v1.0.1
+===============
 
 * Fixed incorrect Magic Number handling in LCP Echo Replies.
   Previously, LSPPP returned the peer's Magic Number instead
@@ -22,7 +22,7 @@ HEAD
   handles left behind by applications that have terminated
   without properly releasing their registrations.
 
-1.0
-===
+v1.0
+===============
 
 * Original release by David Lindauer.
