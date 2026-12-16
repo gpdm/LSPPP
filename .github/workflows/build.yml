@@ -2,12 +2,15 @@ name: Build LSPPP
 
 on:
   push:
+    branches:
+      - '**'
     paths:
       - 'src/**'
       - 'patches/**'
       - 'build.sh'
       - '.github/workflows/build.yml'
   workflow_dispatch:
+  workflow_call:  
 
 permissions:
   contents: read

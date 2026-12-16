@@ -1,0 +1,81 @@
+name: Draft LSPPP release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  watcom:
+    uses: ./.github/workflows/build.yml
+
+  tasm:
+    uses: ./.github/workflows/build-tasm.yml
+    secrets:
+      BuildTools: ${{ secrets.BuildTools }}
+
+  release:
+    needs: [watcom, tasm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: false
+
+      - name: Prepare release packages
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+
+          # Encode each version component as one hexadecimal digit.
+          if [[ ! "$VERSION" =~ ^(0|[1-9]|1[0-5])\.(0|[1-9]|1[0-5])\.(0|[1-9]|1[0-5])$ ]]; then
+            echo "Invalid version: $VERSION"
+            echo "Each version component must be between 0 and 15."
+            exit 1
+          fi
+
+          printf -v HEXVERSION '%X%X%X' \
+            "${BASH_REMATCH[1]}" \
+            "${BASH_REMATCH[2]}" \
+            "${BASH_REMATCH[3]}"
+
+          echo "Version: $VERSION"
+          echo "Hexadecimal version: $HEXVERSION"
+
+          mkdir -p release
+
+          package() {
+            local artifact="$1"
+            local variant="$2"
+            local dir="artifacts/$artifact"
+
+            for file in LSPPP.EXE README.TXT COPYING; do
+              test -s "$dir/$file"
+            done
+
+            zip -j "release/LSP${HEXVERSION}${variant}.ZIP" \
+              "$dir/LSPPP.EXE" "$dir/README.TXT" "$dir/COPYING"
+          }
+
+          package LSPPP W
+          package LSPPP-UPX WU
+          package LSPPP-TASM T
+          package LSPPP-TASM-UPX TU
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/*.ZIP \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "LSPPP ${GITHUB_REF_NAME#v}" \
+            --draft \
+            --verify-tag \
+            --generate-notes

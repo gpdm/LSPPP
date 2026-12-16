@@ -2,12 +2,19 @@ name: Build LSPPP (TASM)
 
 on:
   push:
+    push:
+    branches:
+      - '**'
     paths:
       - 'src/**'
       - 'patches/**'
       - 'build.sh'
       - '.github/workflows/build-tasm.yml'
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      BuildTools:
+        required: true
 
 permissions:
   contents: read
